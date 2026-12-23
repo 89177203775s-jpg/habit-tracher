@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Трекер привычек</title>
+  <style>
+    :root {
+      --bg: #f5f8f5;
+      --surface: #ffffff;
+      --surface-soft: #eef4ee;
+      --surface-muted: #f2f4f2;
+      --text: #1f2b23;
+      --text-muted: #617166;
+      --border: #dfe7df;
+      --green: #4da674;
+      --green-strong: #398e5f;
+      --green-soft: #d9f0e1;
+      --green-pastel: #e7f6ec;
+      --undone: #e9ecea;
+      --undone-hover: #dce2de;
+      --future: #f5f6f5;
+      --today-ring: #2d7f52;
+      --today-bg: #eef9f2;
+      --danger: #c95b5b;
+      --danger-soft: #fbecec;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow: 0 10px 30px rgba(31, 43, 35, 0.06);
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, #e7f3ea 0%, transparent 40%),
+        radial-gradient(circle at bottom right, #e9f2f7 0%, transparent 42%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: 1.2fr auto;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, var(--green-pastel), var(--green-soft));
+      border: 1px solid #c5e6d1;
+      display: grid;
+      place-items: center;
+      color: var(--green-strong);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .today-subtitle {
+      margin: 3px 0 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .today-summary {
+      min-width: 250px;
+      background: var(--surface-soft);
+      border: 1px solid #d4e8d9;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+    }
+
+    .today-summary-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .today-summary-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .today-summary-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--green-strong);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #dce8df;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #67bd8b, var(--green));
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .month-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      box-shadow: 0 4px 14px rgba(31, 43, 35, 0.04);
+    }
+
+    .month-title {
+      min-width: 158px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-transform: capitalize;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn-like {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background var(--transition), border-color var(--transition), transform var(--transition), color var(--transition);
+    }
+
+    button:hover, .btn-like:hover {
+      background: var(--surface-soft);
+      border-color: #c7d9ca;
+    }
+
+    button:active, .btn-like:active {
+      transform: scale(0.98);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--green-strong);
+      border-color: var(--green-strong);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 920px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #edf2ed;
+      padding: 9px 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    thead th {
+      background: #f8fbf8;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding-top: 11px;
+      padding-bottom: 11px;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      text-align: left;
+      padding-left: 16px;
+      padding-right: 12px;
+      min-width: 245px;
+      max-width: 280px;
+      border-right: 1px solid var(--border);
+    }
+
+    thead .sticky-col {
+      z-index: 3;
+      background: #f8fbf8;
+    }
+
+    .day-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 30px;
+    }
+
+    .day-dow {
+      font-size: 0.67rem;
+      opacity: 0.78;
+      font-weight: 500;
+    }
+
+    .day-num {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .is-weekend .day-dow,
+    .is-weekend .day-num {
+      color: #829086;
+    }
+
+    .is-today-col {
+      background: var(--today-bg) !important;
+    }
+
+    thead .is-today-col .day-num {
+      background: var(--today-ring);
+      color: #ffffff;
+      border-radius: 999px;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+    }
+
+    .habit-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .habit-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .habit-emoji {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .habit-name {
+      font-size: 0.91rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .habit-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0.72;
+      transition: opacity var(--transition);
+      flex-shrink: 0;
+    }
+
+    tr:hover .habit-actions {
+      opacity: 1;
+    }
+
+    .mini-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      color: var(--text-muted);
+    }
+
+    .mini-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .mini-btn.del:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .check-btn {
+      width: 25px;
+      height: 25px;
+      padding: 0;
+      margin: 0 auto;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--undone);
+      color: transparent;
+      display: grid;
+      place-items: center;
+      transition: transform 150ms ease, background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .check-btn:hover:not(:disabled) {
+      background: var(--undone-hover);
+      transform: scale(1.08);
+    }
+
+    .check-btn.done {
+      background: var(--green);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(77, 166, 116, 0.28);
+      animation: pop 190ms ease;
+    }
+
+    .check-btn.done:hover:not(:disabled) {
+      background: var(--green-strong);
+    }
+
+    .check-btn.future {
+      background: var(--future);
+      border-color: #eaeeea;
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .check-btn.today-box:not(.done) {
+      border-color: #7cc199;
+      background: #e3f0e7;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.84); }
+      65% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .metric-col {
+      min-width: 72px;
+      padding-left: 8px;
+      padding-right: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      border-left: 1px solid #eef2ee;
+    }
+
+    .pct-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--green-pastel);
+      color: var(--green-strong);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--text);
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 18px;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--green-strong);
+      margin-bottom: 4px;
+    }
+
+    .stat-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .chart-card {
+      margin-top: 16px;
+      padding: 20px 22px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 600;
+    }
+
+    .chart-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .chart-box {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      min-width: 580px;
+      height: 190px;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 0 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 34, 27, 0.36);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 50px rgba(24, 34, 27, 0.16);
+      padding: 22px;
+      animation: modalIn 170ms ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      font: inherit;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fbfdfb;
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .field input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(77, 166, 116, 0.16);
+    }
+
+    .emoji-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .emoji-choice {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid transparent;
+      font-size: 1.05rem;
+    }
+
+    .emoji-choice.selected {
+      background: var(--green-pastel);
+      border-color: var(--green);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(14px);
+      background: #233328;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 40;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 860px) {
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .today-summary {
+        min-width: 0;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sticky-col {
+        min-width: 190px;
+        max-width: 210px;
+        padding-left: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6L9 17l-5-5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Трекер привычек</h1>
+          <p class="today-subtitle" id="todayDateLabel"></p>
+        </div>
+      </div>
+
+      <div class="today-summary">
+        <div class="today-summary-head">
+          <span class="today-summary-label" id="todayProgressTitle">Выполнено сегодня</span>
+          <span class="today-summary-value" id="todayPercent">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="todayProgressBarWrap">
+          <div class="progress-fill" id="todayProgressBar"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="month-switcher" aria-label="Переключение месяца">
+        <button type="button" class="btn-icon" id="prevMonthBtn" title="Предыдущий месяц" aria-label="Предыдущий месяц">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="month-title" id="monthTitle"></div>
+        <button type="button" class="btn-icon" id="nextMonthBtn" title="Следующий месяц" aria-label="Следующий месяц">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button type="button" id="goTodayBtn" style="padding: 7px 10px; font-size: 0.82rem;">Сегодня</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button type="button" id="exportBtn" title="Сохранить резервную копию в JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Экспорт
+        </button>
+        <label class="btn-like" for="importInput" title="Загрузить резервную копию из JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Импорт
+        </label>
+        <input class="sr-only" type="file" id="importInput" accept=".json,application/json">
+        <button type="button" class="btn-primary" id="addHabitBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Добавить привычку
+        </button>
+      </div>
+    </div>
+
+    <main class="card">
+      <div class="table-wrap">
+        <table>
+          <thead id="calendarHead"></thead>
+          <tbody id="calendarBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <section class="stats-grid" aria-label="Сводная статистика">
+      <div class="stat-card">
+        <div class="stat-label">Прогресс за неделю</div>
+        <div class="stat-value" id="weekPercent">0%</div>
+        <div class="stat-note" id="weekNote">По наступившим дням текущей недели</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="weekProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Прогресс за выбранный месяц</div>
+        <div class="stat-value" id="monthPercent">0%</div>
+        <div class="stat-note" id="monthNote">Без учёта будущих дней</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="monthProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Лучшая непрерывная серия</div>
+        <div class="stat-value" id="bestStreakValue">0 дн.</div>
+        <div class="stat-note" id="bestStreakNote">Отмечайте привычки каждый день</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="streakProgressBar"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card" aria-label="График прогресса">
+      <div class="chart-header">
+        <h2 class="chart-title">График выполнения по дням месяца</h2>
+        <span class="chart-subtitle" id="chartSubtitle">Учитываются только наступившие дни</span>
+      </div>
+      <div class="chart-box" id="chartBox"></div>
+    </section>
+
+    <div class="footer-note">
+      <span>Все данные сохраняются автоматически в браузере (localStorage) и работают без интернета.</span>
+      <span id="saveStatus">Сохранено локально</span>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="habitModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
+    <div class="modal">
+      <h2 id="habitModalTitle">Новая привычка</h2>
+      <form id="habitForm">
+        <div class="field">
+          <label for="habitNameInput">Название привычки</label>
+          <input type="text" id="habitNameInput" maxlength="70" placeholder="Например: Пройти 8 000 шагов" required>
+        </div>
+        <div class="field">
+          <label>Иконка</label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn">Отмена</button>
+          <button type="submit" class="btn-primary" id="saveHabitBtn">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "habit_tracker_offline_v1";
+      const EMOJIS = ["💧", "📖", "🤸", "🚶", "💊", "🧠", "🌙", "🥗", "✍️", "🧘", "🎯", "🌿"];
+      const MONTH_NAMES = [
+        "январь", "февраль", "март", "апрель", "май", "июнь",
+        "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"
+      ];
+      const MONTH_GENITIVE = [
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря"
+      ];
+      const WEEKDAY_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+      const WEEKDAY_FULL = [
+        "воскресенье", "понедельник", "вторник", "среда",
+        "четверг", "пятница", "суббота"
+      ];
+      const DATE_KEY_RE = new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+
+      function pad(num) {
+        return String(num).padStart(2, "0");
+      }
+
+      function dateKey(year, monthIndex, day) {
+        return year + "-" + pad(monthIndex + 1) + "-" + pad(day);
+      }
+
+      function fromDateObj(date) {
+        return dateKey(date.getFullYear(), date.getMonth(), date.getDate());
+      }
+
+      function getToday() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function daysInMonth(year, monthIndex) {
+        return new Date(year, monthIndex + 1, 0).getDate();
+      }
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          habits: [
+            { id: "h-water", name: "Выпить 2 литра воды", icon: "💧" },
+            { id: "h-read", name: "Прочитать 10 страниц книги", icon: "📖" },
+            { id: "h-exercise", name: "Сделать зарядку", icon: "🤸" },
+            { id: "h-steps", name: "Пройти 8 000 шагов", icon: "🚶" },
+            { id: "h-vitamins", name: "Принимать витамины", icon: "💊" },
+            { id: "h-study", name: "Заниматься самообразованием", icon: "🧠" },
+            { id: "h-sleep", name: "Ложиться спать до 23:00", icon: "🌙" }
+          ],
+          logs: {}
+        };
+      }
+
+      function sanitizeState(raw) {
+        if (!raw || typeof raw !== "object" || !Array.isArray(raw.habits)) {
+          return null;
+        }
+        const habits = [];
+        const seen = new Set();
+        raw.habits.forEach(function (item, idx) {
+          if (!item || typeof item.name !== "string") return;
+          const cleanName = item.name.trim().slice(0, 70);
+          if (!cleanName) return;
+          let id = (typeof item.id === "string" && item.id.trim()) ? item.id.trim() : ("h-" + Date.now() + "-" + idx);
+          if (seen.has(id)) id = id + "-" + idx;
+          seen.add(id);
+          const icon = (typeof item.icon === "string" && item.icon.trim()) ? item.icon.trim().slice(0, 4) : "🌿";
+          habits.push({ id: id, name: cleanName, icon: icon });
+        });
+
+        const logs = {};
+        if (raw.logs && typeof raw.logs === "object") {
+          Object.keys(raw.logs).forEach(function (habitId) {
+            if (!seen.has(habitId)) return;
+            const entry = raw.logs[habitId];
+            if (!entry || typeof entry !== "object") return;
+            logs[habitId] = {};
+            Object.keys(entry).forEach(function (dk) {
+              if (DATE_KEY_RE.test(dk) && entry[dk]) {
+                logs[habitId][dk] = true;
+              }
+            });
+          });
+        }
+        return { version: 1, habits: habits, logs: logs };
+      }
+
+      function loadState() {
+        try {
+          const text = window.localStorage.getItem(STORAGE_KEY);
+          if (!text) return createDefaultState();
+          const parsed = sanitizeState(JSON.parse(text));
+          return parsed || createDefaultState();
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      const today = getToday();
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth();
+      let editingHabitId = null;
+      let selectedEmoji = EMOJIS[0];
+
+      const els = {
+        todayDateLabel: document.getElementById("todayDateLabel"),
+        todayProgressTitle: document.getElementById("todayProgressTitle"),
+        todayPercent: document.getElementById("todayPercent"),
+        todayProgressBar: document.getElementById("todayProgressBar"),
+        todayProgressBarWrap: document.getElementById("todayProgressBarWrap"),
+        monthTitle: document.getElementById("monthTitle"),
+        prevMonthBtn: document.getElementById("prevMonthBtn"),
+        nextMonthBtn: document.getElementById("nextMonthBtn"),
+        goTodayBtn: document.getElementById("goTodayBtn"),
+        exportBtn: document.getElementById("exportBtn"),
+        importInput: document.getElementById("importInput"),
+        addHabitBtn: document.getElementById("addHabitBtn"),
+        calendarHead: document.getElementById("calendarHead"),
+        calendarBody: document.getElementById("calendarBody"),
+        weekPercent: document.getElementById("weekPercent"),
+        weekNote: document.getElementById("weekNote"),
+        weekProgressBar: document.getElementById("weekProgressBar"),
+        monthPercent: document.getElementById("monthPercent"),
+        monthNote: document.getElementById("monthNote"),
+        monthProgressBar: document.getElementById("monthProgressBar"),
+        bestStreakValue: document.getElementById("bestStreakValue"),
+        bestStreakNote: document.getElementById("bestStreakNote"),
+        streakProgressBar: document.getElementById("streakProgressBar"),
+        chartBox: document.getElementById("chartBox"),
+        chartSubtitle: document.getElementById("chartSubtitle"),
+        saveStatus: document.getElementById("saveStatus"),
+        modalBackdrop: document.getElementById("habitModalBackdrop"),
+        modalTitle: document.getElementById("habitModalTitle"),
+        habitForm: document.getElementById("habitForm"),
+        habitNameInput: document.getElementById("habitNameInput"),
+        emojiPicker: document.getElementById("emojiPicker"),
+        cancelModalBtn: document.getElementById("cancelModalBtn"),
+        toast: document.getElementById("toast")
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.toast.classList.remove("show");
+        }, 2400);
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const now = new Date();
+          els.saveStatus.textContent = "Сохранено в " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+        } catch (e) {
+          els.saveStatus.textContent = "Не удалось сохранить в localStorage";
+        }
+      }
+
+      function isDone(habitId, dk) {
+        return Boolean(state.logs[habitId] && state.logs[habitId][dk]);
+      }
+
+      function toggleDone(habitId, dk) {
+        if (!state.logs[habitId]) state.logs[habitId] = {};
+        if (state.logs[habitId][dk]) {
+          delete state.logs[habitId][dk];
+        } else {
+          state.logs[habitId][dk] = true;
+        }
+        saveState();
+        renderAll();
+      }
+
+      function isFutureDate(year, monthIndex, day) {
+        const d = new Date(year, monthIndex, day);
+        return d.getTime() > today.getTime();
+      }
+
+      function getElapsedDaysInMonth(year, monthIndex) {
+        const total = daysInMonth(year, monthIndex);
+        const startOfView = new Date(year, monthIndex, 1);
+        const startOfCurrent = new Date(today.getFullYear(), today.getMonth(), 1);
+        if (startOfView.getTime() > startOfCurrent.getTime()) {
+          return 0;
+        }
+        if (year === today.getFullYear() && monthIndex === today.getMonth()) {
+          return today.getDate();
+        }
+        return total;
+      }
+
+      function calcStreak(habitId) {
+        const logs = state.logs[habitId] || {};
+        const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        if (!logs[fromDateObj(cursor)]) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        let streak = 0;
+        while (logs[fromDateObj(cursor)]) {
+          streak += 1;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function formatDaysWord(n) {
+        const mod100 = n % 100;
+        const mod10 = n % 10;
+        if (mod100 >= 11 && mod100 <= 14) return "дней";
+        if (mod10 === 1) return "день";
+        if (mod10 >= 2 && mod10 <= 4) return "дня";
+        return "дней";
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .split("&").join("&amp;")
+          .split("<").join("&lt;")
+          .split(">").join("&gt;")
+          .split('"').join("&quot;")
+          .split("'").join("&#39;");
+      }
+
+      function renderHeader() {
+        const dow = WEEKDAY_FULL[today.getDay()];
+        const formatted =
+          "Сегодня " + dow + ", " + today.getDate() + " " +
+          MONTH_GENITIVE[today.getMonth()] + " " + today.getFullYear() + " г.";
+        els.todayDateLabel.textContent = formatted;
+
+        const todayKey = fromDateObj(today);
+        const totalHabits = state.habits.length;
+        let doneToday = 0;
+        state.habits.forEach(function (h) {
+          if (isDone(h.id, todayKey)) doneToday += 1;
+        });
+        const pct = totalHabits > 0 ? Math.round((doneToday / totalHabits) * 100) : 0;
+        els.todayProgressTitle.textContent = "Сегодня: " + doneToday + " из " + totalHabits;
+        els.todayPercent.textContent = pct + "%";
+        els.todayProgressBar.style.width = pct + "%";
+        els.todayProgressBarWrap.setAttribute("aria-valuenow", String(pct));
+      }
+
+      function renderTable() {
+        els.monthTitle.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
+        const totalDays = daysInMonth(viewYear, viewMonth);
+        const elapsedDays = getElapsedDaysInMonth(viewYear, viewMonth);
+        const todayKey = fromDateObj(today);
+
+        let headHtml = '<tr><th class="sticky-col">Привычка</th>';
+        for (let d = 1; d <= totalDays; d += 1) {
+          const dt = new Date(viewYear, viewMonth, d);
+          const dow = dt.getDay();
+          const dk = dateKey(viewYear, viewMonth, d);
+          const classes = [];
+          if (dow === 0 || dow === 6) classes.push("is-weekend");
+          if (dk === todayKey) classes.push("is-today-col");
+          headHtml +=
+            '<th class="' + classes.join(" ") + '">' +
+              '<div class="day-head">' +
+                '<span class="day-dow">' + WEEKDAY_SHORT[dow] + '</span>' +
+                '<span class="day-num">' + d + '</span>' +
+              '</div>' +
+            '</th>';
+        }
+        headHtml += '<th class="metric-col" title="Процент по уже наступившим дням месяца">Вып.</th>';
+        headHtml += '<th class="metric-col" title="Непрерывная серия дней">Серия</th></tr>';
+        els.calendarHead.innerHTML = headHtml;
+
+        if (state.habits.length === 0) {
+          els.calendarBody.innerHTML =
+            '<tr><td colspan="' + (totalDays + 3) + '" class="empty-state">' +
+            'Список привычек пока пуст. Нажмите «Добавить привычку», чтобы начать.' +
+            '</td></tr>';
+          return;
+        }
+
+        let bodyHtml = "";
+        state.habits.forEach(function (habit) {
+          let doneInElapsed = 0;
+          let rowCells = "";
+          for (let d = 1; d <= totalDays; d += 1) {
+            const dk = dateKey(viewYear, viewMonth, d);
+            const future = isFutureDate(viewYear, viewMonth, d);
+            const checked = isDone(habit.id, dk);
+            const isTodayCell = dk === todayKey;
+            if (!future && checked) doneInElapsed += 1;
+
+            const tdClass = isTodayCell ? "is-today-col" : "";
+            const btnClasses = ["check-btn"];
+            if (checked) btnClasses.push("done");
+            if (future) btnClasses.push("future");
+            if (isTodayCell) btnClasses.push("today-box");
+
+            const aria = escapeHtml(habit.name) + ", " + d + " " + MONTH_GENITIVE[viewMonth] +
+              (future ? " (будущий день)" : (checked ? " — выполнено" : " — не выполнено"));
+
+            rowCells +=
+              '<td class="' + tdClass + '">' +
+                '<button type="button" class="' + btnClasses.join(" ") + '" ' +
+                'data-action="toggle" data-habit="' + escapeHtml(habit.id) + '" data-date="' + dk + '" ' +
+                (future ? "disabled " : "") +
+                'aria-pressed="' + (checked ? "true" : "false") + '" aria-label="' + aria + '">' +
+                  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>' +
+                '</button>' +
+              '</td>';
+          }
+
+          const pctText = elapsedDays > 0 ? Math.round((doneInElapsed / elapsedDays) * 100) + "%" : "—";
+          const streak = calcStreak(habit.id);
+
+          bodyHtml +=
+            '<tr>' +
+              '<td class="sticky-col">' +
+                '<div class="habit-cell">' +
+                  '<div class="habit-info" title="' + escapeHtml(habit.name) + '">' +
+                    '<span class="habit-emoji" aria-hidden="true">' + escapeHtml(habit.icon) + '</span>' +
+                    '<span class="habit-name">' + escapeHtml(habit.name) + '</span>' +
+                  '</div>' +
+                  '<div class="habit-actions">' +
+                    '<button type="button" class="mini-btn" data-action="edit" data-habit="' + escapeHtml(habit.id) + '" title="Редактировать" aria-label="Редактировать ' + escapeHtml(habit.name) + '">' +
+                      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                    '</button>' +
+                    '<button type="button" class="mini-btn del" data-action="delete" data-habit="' + escapeHtml(habit.id) + '" title="Удалить" aria-label="Удалить ' + escapeHtml(habit.name) + '">' +
+                      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+              '</td>' +
+              rowCells +
+              '<td class="metric-col"><span class="pct-pill">' + pctText + '</span></td>' +
+              '<td class="metric-col"><span class="streak-pill" title="Непрерывных дней подряд">' + streak + ' ' + formatDaysWord(streak) + '</span></td>' +
+            '</tr>';
+        });
+
+        els.calendarBody.innerHTML = bodyHtml;
+      }
+
+      function renderStatsAndChart() {
+        const habitCount = state.habits.length;
+
+        const mondayOffset = (today.getDay() + 6) % 7;
+        const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset);
+        const weekElapsedDays = mondayOffset + 1;
+        let weekDone = 0;
+        for (let i = 0; i < weekElapsedDays; i += 1) {
+          const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+          const dk = fromDateObj(d);
+          state.habits.forEach(function (h) {
+            if (isDone(h.id, dk)) weekDone += 1;
+          });
+        }
+        const weekTotal = habitCount * weekElapsedDays;
+        const weekPct = weekTotal > 0 ? Math.round((weekDone / weekTotal) * 100) : 0;
+        els.weekPercent.textContent = weekPct + "%";
+        els.weekNote.textContent = weekDone + " из " + weekTotal + " отметок за " + weekElapsedDays + " " + formatDaysWord(weekElapsedDays);
+        els.weekProgressBar.style.width = weekPct + "%";
+
+        const totalDays = daysInMonth(viewYear, viewMonth);
+        const elapsedDays = getElapsedDaysInMonth(viewYear, viewMonth);
+        let monthDone = 0;
+        const dailyPcts = [];
+        for (let d = 1; d <= totalDays; d += 1) {
+          const future = isFutureDate(viewYear, viewMonth, d);
+          if (future) {
+            dailyPcts.push(null);
+            continue;
+          }
+          const dk = dateKey(viewYear, viewMonth, d);
+          let dayDone = 0;
+          state.habits.forEach(function (h) {
+            if (isDone(h.id, dk)) dayDone += 1;
+          });
+          monthDone += dayDone;
+          dailyPcts.push(habitCount > 0 ? Math.round((dayDone / habitCount) * 100) : 0);
+        }
+
+        const monthTotal = habitCount * elapsedDays;
+        const monthPct = monthTotal > 0 ? Math.round((monthDone / monthTotal) * 100) : 0;
+        els.monthPercent.textContent = elapsedDays > 0 ? (monthPct + "%") : "—";
+        els.monthNote.textContent = elapsedDays > 0
+          ? (monthDone + " из " + monthTotal + " отметок за " + elapsedDays + " " + formatDaysWord(elapsedDays))
+          : "Этот месяц ещё не наступил";
+        els.monthProgressBar.style.width = (elapsedDays > 0 ? monthPct : 0) + "%";
+
+        let bestStreak = 0;
+        let bestHabitName = "";
+        state.habits.forEach(function (h) {
+          const s = calcStreak(h.id);
+          if (s > bestStreak) {
+            bestStreak = s;
+            bestHabitName = h.name;
+          }
+        });
+        els.bestStreakValue.textContent = bestStreak + " " + formatDaysWord(bestStreak);
+        els.bestStreakNote.textContent = bestStreak > 0 ? bestHabitName : "Начните серию с сегодняшнего дня";
+        els.streakProgressBar.style.width = Math.min(100, Math.round((bestStreak / 30) * 100)) + "%";
+
+        els.chartSubtitle.textContent = elapsedDays > 0
+          ? ("Учтены дни с 1 по " + elapsedDays + " " + MONTH_GENITIVE[viewMonth])
+          : "Будущий месяц — данных пока нет";
+
+        renderChart(dailyPcts);
+      }
+
+      function renderChart(dailyPcts) {
+        const width = 760;
+        const height = 190;
+        const padLeft = 36;
+        const padRight = 14;
+        const padTop = 18;
+        const padBottom = 28;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+        const count = dailyPcts.length;
+        const step = plotW / count;
+        const barW = Math.max(8, Math.min(18, step * 0.62));
+        const todayKey = fromDateObj(today);
+
+        let svg = '<svg class="chart-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Столбчатый график выполнения привычек по дням">';
+
+        [0, 50, 100].forEach(function (val) {
+          const y = padTop + plotH - (val / 100) * plotH;
+          svg += '<line x1="' + padLeft + '" y1="' + y + '" x2="' + (width - padRight) + '" y2="' + y + '" stroke="#e6eee7" stroke-dasharray="' + (val === 0 ? "" : "3 3") + '"/>';
+          svg += '<text x="' + (padLeft - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="#728277">' + val + '%</text>';
+        });
+
+        for (let i = 0; i < count; i += 1) {
+          const dayNum = i + 1;
+          const pct = dailyPcts[i];
+          const cx = padLeft + i * step + step / 2;
+          const x = cx - barW / 2;
+          const isTodayBar = dateKey(viewYear, viewMonth, dayNum) === todayKey;
+
+          if (pct === null) {
+            svg += '<rect x="' + x + '" y="' + (padTop + plotH - 4) + '" width="' + barW + '" height="4" rx="2" fill="#edf0ee"/>';
+          } else {
+            const h = Math.max(pct > 0 ? 6 : 3, (pct / 100) * plotH);
+            const y = padTop + plotH - h;
+            const fill = pct === 0 ? "#dce3de" : (isTodayBar ? "#2f8556" : "#5cb482");
+            svg += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + h + '" rx="4" fill="' + fill + '"><title>' + dayNum + ' ' + MONTH_GENITIVE[viewMonth] + ': ' + pct + '%</title></rect>';
+          }
+
+          if (dayNum === 1 || dayNum % 5 === 0 || dayNum === count || isTodayBar) {
+            svg += '<text x="' + cx + '" y="' + (height - 8) + '" text-anchor="middle" font-size="10" font-weight="' + (isTodayBar ? "700" : "500") + '" fill="' + (isTodayBar ? "#2f8556" : "#6c7c71") + '">' + dayNum + '</text>';
+          }
+        }
+
+        svg += '</svg>';
+        els.chartBox.innerHTML = svg;
+      }
+
+      function renderEmojiPicker() {
+        els.emojiPicker.innerHTML = EMOJIS.map(function (em) {
+          const sel = em === selectedEmoji ? " selected" : "";
+          return '<button type="button" class="emoji-choice' + sel + '" data-emoji="' + em + '" aria-label="Иконка ' + em + '">' + em + '</button>';
+        }).join("");
+      }
+
+      function openModal(habitId) {
+        editingHabitId = habitId || null;
+        if (editingHabitId) {
+          const h = state.habits.find(function (item) { return item.id === editingHabitId; });
+          if (!h) return;
+          els.modalTitle.textContent = "Редактировать привычку";
+          els.habitNameInput.value = h.name;
+          selectedEmoji = EMOJIS.indexOf(h.icon) !== -1 ? h.icon : EMOJIS[0];
+        } else {
+          els.modalTitle.textContent = "Новая привычка";
+          els.habitNameInput.value = "";
+          selectedEmoji = EMOJIS[state.habits.length % EMOJIS.length];
+        }
+        renderEmojiPicker();
+        els.modalBackdrop.classList.add("open");
+        setTimeout(function () {
+          els.habitNameInput.focus();
+        }, 20);
+      }
+
+      function closeModal() {
+        els.modalBackdrop.classList.remove("open");
+        editingHabitId = null;
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderTable();
+        renderStatsAndChart();
+      }
+
+      els.calendarBody.addEventListener("click", function (event) {
+        const btn = event.target.closest("button[data-action]");
+        if (!btn || btn.disabled) return;
+        const action = btn.getAttribute("data-action");
+        const habitId = btn.getAttribute("data-habit");
+
+        if (action === "toggle") {
+          const dk = btn.getAttribute("data-date");
+          toggleDone(habitId, dk);
+        } else if (action === "edit") {
+          openModal(habitId);
+        } else if (action === "delete") {
+          const h = state.habits.find(function (item) { return item.id === habitId; });
+          if (!h) return;
+          if (window.confirm("Удалить привычку «" + h.name + "» и всю её историю?")) {
+            state.habits = state.habits.filter(function (item) { return item.id !== habitId; });
+            delete state.logs[habitId];
+            saveState();
+            renderAll();
+            showToast("Привычка удалена");
+          }
+        }
+      });
+
+      els.prevMonthBtn.addEventListener("click", function () {
+        viewMonth -= 1;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear -= 1;
+        }
+        renderAll();
+      });
+
+      els.nextMonthBtn.addEventListener("click", function () {
+        viewMonth += 1;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear += 1;
+        }
+        renderAll();
+      });
+
+      els.goTodayBtn.addEventListener("click", function () {
+        viewYear = today.getFullYear();
+        viewMonth = today.getMonth();
+        renderAll();
+      });
+
+      els.addHabitBtn.addEventListener("click", function () {
+        openModal(null);
+      });
+
+      els.cancelModalBtn.addEventListener("click", closeModal);
+
+      els.modalBackdrop.addEventListener("click", function (event) {
+        if (event.target === els.modalBackdrop) closeModal();
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && els.modalBackdrop.classList.contains("open")) {
+          closeModal();
+        }
+      });
+
+      els.emojiPicker.addEventListener("click", function (event) {
+        const btn = event.target.closest("button[data-emoji]");
+        if (!btn) return;
+        selectedEmoji = btn.getAttribute("data-emoji");
+        renderEmojiPicker();
+      });
+
+      els.habitForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const name = els.habitNameInput.value.trim();
+        if (!name) return;
+
+        if (editingHabitId) {
+          const target = state.habits.find(function (item) { return item.id === editingHabitId; });
+          if (target) {
+            target.name = name;
+            target.icon = selectedEmoji;
+            showToast("Привычка обновлена");
+          }
+        } else {
+          const newId = "h-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+          state.habits.push({ id: newId, name: name, icon: selectedEmoji });
+          state.logs[newId] = {};
+          showToast("Привычка добавлена");
+        }
+
+        saveState();
+        closeModal();
+        renderAll();
+      });
+
+      els.exportBtn.addEventListener("click", function () {
+        const payload = JSON.stringify({
+          app: "habit-tracker",
+          exportedAt: new Date().toISOString(),
+          version: state.version,
+          habits: state.habits,
+          logs: state.logs
+        }, null, 2);
+        const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "habit-tracker-backup-" + fromDateObj(today) + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast("Резервная копия сохранена");
+      });
+
+      els.importInput.addEventListener("change", function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            const clean = sanitizeState(parsed);
+            if (!clean) {
+              showToast("Неверный формат файла резервной копии");
+              return;
+            }
+            state = clean;
+            saveState();
+            renderAll();
+            showToast("Данные успешно импортированы");
+          } catch (e) {
+            showToast("Не удалось прочитать JSON-файл");
+          } finally {
+            els.importInput.value = "";
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      });
+
+      saveState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
